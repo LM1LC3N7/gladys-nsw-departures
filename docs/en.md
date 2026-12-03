@@ -1,61 +1,126 @@
-# Demo Devices Template
+# NSW Departures (unofficial)
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+The **next departures** (trains, metro, light rail, buses, ferries) at up to
+four stops of New South Wales, and the **service alerts** in effect there, in
+Gladys. Data: Transport for NSW, Open Data Hub, licensed under
+Creative Commons Attribution 4.0.
 
-## What you get
+This integration is unofficial: it is not affiliated with nor endorsed by
+Transport for NSW, and it is not an official source. Check transportnsw.info
+or the signs at the stop before you travel. It was **never tested with a real
+key** nor on a real Gladys installation by its author: the answers of the
+Trip Planner were simulated from its official documentation (Swagger file of
+2025-10-02, API Basics page).
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## Get started
 
-## Configuration
+1. **Create the free API key**: register on the
+   [Open Data Hub](https://opendata.transport.nsw.gov.au/), click your profile
+   icon, then **API Tokens**, type a name and **Create API token**
+   ([user guide](https://opendata.transport.nsw.gov.au/developers/userguide)).
+   Copy the key at once: the hub shows it only once. Type the key alone (if
+   you paste it with `apikey ` before it, that word is taken away).
+2. **Find the stop ids.** A station (e.g. 200060 for Central Station: every
+   platform), a platform, a bus stop or a wharf has a number in the Trip
+   Planner: the `stop_id` of the GTFS timetables of Transport for NSW, or the
+   number in the stop pages of transportnsw.info.
+3. **Install the integration**, type the key and the ids in its
+   configuration, and save. Open the **Discover** tab and press **Add** on each
+   stop. Its name becomes the Trip Planner name ("Central Station
+   (departures)") after the first read, unless you typed one.
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+**One device per stop.** A device belongs to a slot and its id: if you type
+another id in a slot, the integration offers a new device; the old one is no
+longer updated and keeps its last values (the configuration page lists it
+under "Not updated any more": delete it in Gladys). Changing the routes
+filter keeps the device.
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## What each device shows
 
-## Actions
+| Feature             | Type    | Content                                                                                                             |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------------- |
+| Next departure      | text    | "T1 → Hornsby in 6 min (12:41, Platform 18, 2 min late)", "due" within a minute, "timetable time" without real time |
+| Following departure | text    | the same for the next one                                                                                           |
+| Departures (30 min) | counter | for scenes, e.g. "more than 0"                                                                                      |
+| Departures          | text    | "12:35 · T1 → Hornsby 6, 14 min · T9 → Gordon 11 min"                                                               |
+| Alerts in effect    | counter | the alerts the Trip Planner gives for the stop today                                                                |
+| Alert               | text    | the first alert (highest priority first, then the latest) and how many more                                         |
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+The times are Sydney times. Every read publishes every value: a departure
+that is gone becomes "No following departure (read 12:36)", never a number
+left behind. A failed or unreadable read publishes **nothing** (no 0): the
+configuration page says why and since when. A departure flagged cancelled is
+left out. The routes filter keeps only the routes you list, as shown (T1,
+333, F1...).
 
-## Scenes
+A stop id is checked against the answer: the departures are published only
+when the Trip Planner names that id (as the stop, a parent of the platform or
+in its properties). When it names other stops only, the id is said unknown
+and asked again 30 minutes later; when it names none and there is no
+departure, nothing is published until the id has been confirmed once.
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+The scene trigger **New service alert at a stop** fires once for an alert
+seen for the first time at a watched stop, when it started within the last
+24 hours (the first read only learns the alerts already there). You can keep
+high priority alerts only ("high" or "veryHigh"), or the others.
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+## Requests and quotas
 
-## Dashboard
+- One request per stop and per read for the departures; the alerts every 5
+  minutes, one request per stop. Both carry the key and are counted. One
+  request at a time, 1 s apart at least (the hub allows 5 a second).
+- The default "Bronze" plan of the hub grants **60,000 requests a day** per
+  key, all the APIs together (API Basics page, read on 2026-12-03). The
+  integration keeps its own **daily budget** (10,000 by default, 500 to
+  60,000), counted per Sydney date and written to `/data` before each request:
+  a restart keeps the count. When the planned reads would use more than 90 %
+  of the budget (80 % of it for the departures, 20 % for the alerts), the
+  intervals are stretched, and the configuration page says so. With 4 stops
+  and 10,000 requests, the defaults hold (60 s, 5 min).
+- A read never comes sooner than the interval: neither a restart, nor a
+  reconnection, nor saving an unchanged configuration, nor Discovery (when
+  `/data` cannot tell the time of the last read, the first one waits 30 s
+  after the start).
+- "Account Over Rate Limit" or HTTP 429: the key is paused (2 minutes,
+  doubled up to 6 hours, `Retry-After` respected). "Account Over Quota
+  Limit": the key is paused until 00:05 the next day in Sydney (1 hour at
+  least). A server error pauses the service that got it (1 minute, doubled up
+  to 6 hours). The pauses are kept in `/data`.
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+## The key
 
-## Troubleshooting
+The key is kept by Gladys in its database, never shown again, and sent only
+to Transport for NSW, in the `Authorization` header (never in a URL). It
+never appears in the logs, the status nor `/data`.
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+When the departures answer HTTP 401 with "The calling application is
+unauthenticated", the key is **refused**: nothing is sent with it any more
+(neither departures nor alerts) until you type another key, or until the
+button **Show the last read / retry the key** sends one request with it that
+succeeds (30 s at least after the previous request). `/data` keeps two salted
+8-bit prints of the refused key, never the key: another key is tried (after a
+restart, unless both its prints match too: 1 key in 65,536).
+Any other 401 or 403 (the hub also uses them when a limit is exceeded), and
+any 401 or 403 of the alerts, is never a refusal: the departures pause, the
+alerts are spaced out (5 minutes, doubled up to 1 hour).
+
+## Clock and time zone
+
+The answers are used only when their `Date` header is within 5 minutes of
+the clock of the machine running Gladys: set its clock (NTP) if the status
+says it differs. The quota day and the alerts filter use the Sydney date.
+
+## Limits
+
+- Read-only: nothing is ever sent but reads.
+- The departures of a stop are those the Trip Planner gives for "now"
+  (`departure_mon`); the alerts those of `add_info` for the stop and today.
+- The quota day of the hub is assumed to start at midnight in Sydney (not
+  documented).
+
+## Licence and attribution
+
+Data: Transport for NSW (Open Data Hub), under the Creative Commons
+Attribution 4.0 licence and the Open Data Hub terms: attributed to Transport
+for NSW, no Transport for NSW logo, nothing suggesting an official status or
+an endorsement.

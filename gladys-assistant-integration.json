@@ -1,177 +1,454 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "NSW Departures (unofficial)",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Unofficial. Next departures and alerts at your NSW stops (Transport for NSW data).",
+    "fr": "Non officiel. Prochains départs et alertes à vos arrêts NSW (données Transport for NSW)."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-nsw-departures:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-nsw-departures/main/cover.png",
+  "categories": ["transport"],
+  "countries": ["AU"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Departures in New South Wales",
+        "fr": "Départs en Nouvelle-Galles du Sud"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Unofficial, not affiliated with nor endorsed by Transport for NSW. Data: Transport for NSW (Open Data Hub, Creative Commons Attribution 4.0). The next departures (trains, metro, light rail, buses, ferries) at up to four stops of the Trip Planner, and the service alerts in effect there. Needs one free API key of the Open Data Hub (an account, then 'API Tokens'). The key has a daily quota (60,000 requests on the default plan): the integration counts its requests and stays within the daily budget below.",
+        "fr": "Non officiel, sans lien avec Transport for NSW ni approuvé par lui. Données : Transport for NSW (Open Data Hub, Creative Commons Attribution 4.0). Les prochains départs (trains, métro, tramway, bus, ferries) à quatre arrêts du Trip Planner au plus, et les alertes de service en cours. Demande une clé d'API gratuite de l'Open Data Hub (un compte, puis « API Tokens »). La clé a un quota quotidien (60 000 requêtes avec l'offre par défaut) : l'intégration compte ses requêtes et reste dans le budget quotidien ci-dessous."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://opendata.transport.nsw.gov.au/developers/userguide",
+          "label": {
+            "en": "Open Data Hub: create an API key",
+            "fr": "Open Data Hub : créer une clé d'API"
+          }
+        },
+        {
+          "url": "https://opendata.transport.nsw.gov.au/data/dataset/trip-planner-apis",
+          "label": {
+            "en": "Trip Planner APIs",
+            "fr": "Trip Planner APIs"
+          }
+        },
+        {
+          "url": "https://opendata.transport.nsw.gov.au/datalicence",
+          "label": {
+            "en": "Data licence (CC BY 4.0) and terms",
+            "fr": "Licence des données (CC BY 4.0) et conditions"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_key",
+      "type": "secret",
+      "label": {
+        "en": "Open Data Hub API key",
+        "fr": "Clé d'API de l'Open Data Hub"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "The free API key (token) of the Open Data Hub, kept by Gladys in its database, never shown again, sent only to Transport for NSW (api.transport.nsw.gov.au).",
+        "fr": "La clé d'API (jeton) gratuite de l'Open Data Hub, gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à Transport for NSW (api.transport.nsw.gov.au)."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "language",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes"
+      },
+      "description": {
+        "en": "The language of the device names and the departure texts (the Transport for NSW texts stay in English).",
+        "fr": "La langue des noms d'appareils et des textes de départ (les textes de Transport for NSW restent en anglais)."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "en",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
+      "key": "refresh_seconds",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Read interval (s)",
+        "fr": "Intervalle de lecture (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the departures are read, in seconds (30 to 600). Stretched when the daily budget would not hold it. The alerts are read every 5 minutes.",
+        "fr": "Fréquence de lecture des départs, en secondes (30 à 600). Allongée quand le budget quotidien ne la tiendrait pas. Les alertes sont lues toutes les 5 minutes."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 60,
+      "min": 30,
+      "max": 600
+    },
+    {
+      "key": "daily_budget",
+      "type": "number",
+      "label": {
+        "en": "Daily budget (requests)",
+        "fr": "Budget quotidien (requêtes)"
+      },
+      "description": {
+        "en": "Requests per Sydney day at most (500 to 60000; the default plan of the hub grants 60000 a day). Each stop costs one request per read, and one more per alerts read.",
+        "fr": "Requêtes par jour de Sydney au plus (500 à 60000 ; l'offre par défaut du hub en accorde 60000 par jour). Chaque arrêt coûte une requête par lecture, et une de plus par lecture des alertes."
+      },
+      "required": false,
+      "default": 10000,
+      "min": 500,
+      "max": 60000
+    },
+    {
+      "key": "stop1",
+      "type": "section",
+      "label": {
+        "en": "Stop 1",
+        "fr": "Arrêt 1"
+      },
+      "description": {
+        "en": "The stop id of the Trip Planner: a station (e.g. 200060 for Central Station, every platform), a platform, a bus stop or a wharf, as in the GTFS stops of Transport for NSW or the stop pages of transportnsw.info.",
+        "fr": "L'identifiant d'arrêt du Trip Planner : une gare (ex. 200060 pour Central Station, tous les quais), un quai, un arrêt de bus ou un quai de ferry, comme dans les arrêts GTFS de Transport for NSW ou les pages d'arrêt de transportnsw.info."
+      }
+    },
+    {
+      "key": "stop1_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Office",
+        "fr": "ex. Bureau"
+      },
+      "required": false
+    },
+    {
+      "key": "stop1_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop id",
+        "fr": "Identifiant d'arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 200060",
+        "fr": "ex. 200060"
+      },
+      "required": false
+    },
+    {
+      "key": "stop1_routes",
+      "type": "string",
+      "label": {
+        "en": "Routes (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these routes, comma separated, as shown (e.g. T1, 333, F1). Empty: every route.",
+        "fr": "Seulement ces lignes, séparées par des virgules, telles qu'affichées (ex. T1, 333, F1). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. T1, T9",
+        "fr": "ex. T1, T9"
+      },
+      "required": false
+    },
+    {
+      "key": "stop2",
+      "type": "section",
+      "label": {
+        "en": "Stop 2",
+        "fr": "Arrêt 2"
+      },
+      "description": {
+        "en": "The stop id of the Trip Planner: a station (e.g. 200060 for Central Station, every platform), a platform, a bus stop or a wharf, as in the GTFS stops of Transport for NSW or the stop pages of transportnsw.info.",
+        "fr": "L'identifiant d'arrêt du Trip Planner : une gare (ex. 200060 pour Central Station, tous les quais), un quai, un arrêt de bus ou un quai de ferry, comme dans les arrêts GTFS de Transport for NSW ou les pages d'arrêt de transportnsw.info."
+      }
+    },
+    {
+      "key": "stop2_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Office",
+        "fr": "ex. Bureau"
+      },
+      "required": false
+    },
+    {
+      "key": "stop2_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop id",
+        "fr": "Identifiant d'arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 200060",
+        "fr": "ex. 200060"
+      },
+      "required": false
+    },
+    {
+      "key": "stop2_routes",
+      "type": "string",
+      "label": {
+        "en": "Routes (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these routes, comma separated, as shown (e.g. T1, 333, F1). Empty: every route.",
+        "fr": "Seulement ces lignes, séparées par des virgules, telles qu'affichées (ex. T1, 333, F1). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. T1, T9",
+        "fr": "ex. T1, T9"
+      },
+      "required": false
+    },
+    {
+      "key": "stop3",
+      "type": "section",
+      "label": {
+        "en": "Stop 3",
+        "fr": "Arrêt 3"
+      },
+      "description": {
+        "en": "The stop id of the Trip Planner: a station (e.g. 200060 for Central Station, every platform), a platform, a bus stop or a wharf, as in the GTFS stops of Transport for NSW or the stop pages of transportnsw.info.",
+        "fr": "L'identifiant d'arrêt du Trip Planner : une gare (ex. 200060 pour Central Station, tous les quais), un quai, un arrêt de bus ou un quai de ferry, comme dans les arrêts GTFS de Transport for NSW ou les pages d'arrêt de transportnsw.info."
+      }
+    },
+    {
+      "key": "stop3_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Office",
+        "fr": "ex. Bureau"
+      },
+      "required": false
+    },
+    {
+      "key": "stop3_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop id",
+        "fr": "Identifiant d'arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 200060",
+        "fr": "ex. 200060"
+      },
+      "required": false
+    },
+    {
+      "key": "stop3_routes",
+      "type": "string",
+      "label": {
+        "en": "Routes (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these routes, comma separated, as shown (e.g. T1, 333, F1). Empty: every route.",
+        "fr": "Seulement ces lignes, séparées par des virgules, telles qu'affichées (ex. T1, 333, F1). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. T1, T9",
+        "fr": "ex. T1, T9"
+      },
+      "required": false
+    },
+    {
+      "key": "stop4",
+      "type": "section",
+      "label": {
+        "en": "Stop 4",
+        "fr": "Arrêt 4"
+      },
+      "description": {
+        "en": "The stop id of the Trip Planner: a station (e.g. 200060 for Central Station, every platform), a platform, a bus stop or a wharf, as in the GTFS stops of Transport for NSW or the stop pages of transportnsw.info.",
+        "fr": "L'identifiant d'arrêt du Trip Planner : une gare (ex. 200060 pour Central Station, tous les quais), un quai, un arrêt de bus ou un quai de ferry, comme dans les arrêts GTFS de Transport for NSW ou les pages d'arrêt de transportnsw.info."
+      }
+    },
+    {
+      "key": "stop4_name",
+      "type": "string",
+      "label": {
+        "en": "Name (optional)",
+        "fr": "Nom (facultatif)"
+      },
+      "placeholder": {
+        "en": "e.g. Office",
+        "fr": "ex. Bureau"
+      },
+      "required": false
+    },
+    {
+      "key": "stop4_stop",
+      "type": "string",
+      "label": {
+        "en": "Stop id",
+        "fr": "Identifiant d'arrêt"
+      },
+      "placeholder": {
+        "en": "e.g. 200060",
+        "fr": "ex. 200060"
+      },
+      "required": false
+    },
+    {
+      "key": "stop4_routes",
+      "type": "string",
+      "label": {
+        "en": "Routes (optional)",
+        "fr": "Lignes (facultatif)"
+      },
+      "description": {
+        "en": "Only these routes, comma separated, as shown (e.g. T1, 333, F1). Empty: every route.",
+        "fr": "Seulement ces lignes, séparées par des virgules, telles qu'affichées (ex. T1, 333, F1). Vide : toutes les lignes."
+      },
+      "placeholder": {
+        "en": "e.g. T1, T9",
+        "fr": "ex. T1, T9"
+      },
+      "required": false
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test",
+      "label": {
+        "en": "Show the last read / retry the key",
+        "fr": "Voir la dernière lecture / réessayer la clé"
+      },
+      "description": {
+        "en": "Shows what the last read of each stop gave. When Transport for NSW refused the key, sends one request with it (30 s at least after the previous one).",
+        "fr": "Montre ce qu'a donné la dernière lecture de chaque arrêt. Si Transport for NSW a refusé la clé, envoie une requête avec elle (30 s au moins après la précédente)."
+      },
+      "timeout_seconds": 45
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "new_alert",
+      "label": {
+        "en": "New service alert at a stop",
+        "fr": "Nouvelle alerte de service à un arrêt"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "An alert in effect appears for the first time at a watched stop (started within the last 24 hours).",
+        "fr": "Une alerte en cours apparaît pour la première fois à un arrêt suivi (commencée dans les dernières 24 heures)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Stop",
+            "fr": "Arrêt"
+          },
+          "required": true
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "major",
+          "type": "select",
+          "label": {
+            "en": "Priority",
+            "fr": "Priorité"
+          },
+          "required": false,
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "yes",
+              "label": {
+                "en": "High priority only",
+                "fr": "Priorité haute seulement"
+              }
+            },
+            {
+              "value": "no",
+              "label": {
+                "en": "Other alerts only",
+                "fr": "Autres alertes seulement"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "headline",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Headline",
+            "fr": "Titre"
+          }
+        },
+        {
+          "key": "description",
+          "type": "string",
+          "label": {
+            "en": "Description",
+            "fr": "Description"
+          }
+        },
+        {
+          "key": "priority",
+          "type": "string",
+          "label": {
+            "en": "Priority (veryLow to veryHigh)",
+            "fr": "Priorité (veryLow à veryHigh)"
+          }
+        },
+        {
+          "key": "alert_id",
+          "type": "string",
+          "label": {
+            "en": "Alert id",
+            "fr": "Identifiant de l'alerte"
+          }
+        },
+        {
+          "key": "url",
+          "type": "string",
+          "label": {
+            "en": "Link",
+            "fr": "Lien"
+          }
         }
       ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
-      ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

@@ -1,0 +1,338 @@
+[
+  {
+    "name": "budget of the day not checked",
+    "file": "src/app.js",
+    "from": "    if (q.count >= this.config.dailyBudget) return { ok: false, kind: 'budget' };\n",
+    "to": ""
+  },
+  {
+    "name": "request not counted",
+    "file": "src/app.js",
+    "from": "    q.count += 1;\n",
+    "to": ""
+  },
+  {
+    "name": "refused key sent anyway",
+    "file": "src/app.js",
+    "from": "    if (this.isRefused() && !this.probing) return 'key_refused';\n",
+    "to": ""
+  },
+  {
+    "name": "pause ignored by the guard",
+    "file": "src/app.js",
+    "from": "    if (this.pausedFor(service) > 0) return 'paused';\n",
+    "to": ""
+  },
+  {
+    "name": "no key not checked",
+    "file": "src/app.js",
+    "from": "    if (!this.config.key) return 'no_key';\n",
+    "to": ""
+  },
+  {
+    "name": "refusal not kept in memory",
+    "file": "src/app.js",
+    "from": "    this.refusedKey = this.config.key;\n",
+    "to": ""
+  },
+  {
+    "name": "refusal not persisted",
+    "file": "src/app.js",
+    "from": "    this.persisted.refused = this.keyPrints(this.config.key);\n",
+    "to": ""
+  },
+  {
+    "name": "unauthenticated not a refusal",
+    "file": "src/app.js",
+    "from": "      if (answer.kind === 'unauthenticated') {",
+    "to": "      if (false) {"
+  },
+  {
+    "name": "any 401 a refusal",
+    "file": "src/tfnsw.js",
+    "from": "  if (status === 401 && /\\bunauthenticated\\b/i.test(message)) return 'unauthenticated';",
+    "to": "  if (status === 401) return 'unauthenticated';"
+  },
+  {
+    "name": "403 a refusal",
+    "file": "src/tfnsw.js",
+    "from": "  if (status === 401 && /\\bunauthenticated\\b/i.test(message)) return 'unauthenticated';",
+    "to": "  if (status === 401 || status === 403) return /over/i.test(message) ? 'rate' : 'unauthenticated';"
+  },
+  {
+    "name": "quota header ignored",
+    "file": "src/tfnsw.js",
+    "from": "  if (/over quota limit/i.test(detail)) return 'quota';\n",
+    "to": ""
+  },
+  {
+    "name": "rate header ignored",
+    "file": "src/tfnsw.js",
+    "from": "  if (/over rate limit/i.test(detail)) return 'rate';\n",
+    "to": ""
+  },
+  {
+    "name": "limits pause only the service",
+    "file": "src/app.js",
+    "from": "      for (const s of SERVICES) this.startPause(s, result);",
+    "to": "      this.startPause(service, result);"
+  },
+  {
+    "name": "5xx not paused",
+    "file": "src/app.js",
+    "from": "      (result.kind === 'server' || (service === 'dep' && result.kind === 'http'))",
+    "to": "      false"
+  },
+  {
+    "name": "alerts 401/403 paused instead of spaced out",
+    "file": "src/app.js",
+    "from": "      (result.kind === 'server' || (service === 'dep' && result.kind === 'http'))",
+    "to": "      (result.kind === 'server' || result.kind === 'http')"
+  },
+  {
+    "name": "key change keeps the refusal",
+    "file": "src/app.js",
+    "from": "    if (this.lastKey !== undefined && this.lastKey !== config.key) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "prints compared on one label only",
+    "file": "src/app.js",
+    "from": "    return prints.a === this.persisted.refused.a && prints.b === this.persisted.refused.b;",
+    "to": "    return prints.a === this.persisted.refused.a;"
+  },
+  {
+    "name": "success does not lift refusal",
+    "file": "src/app.js",
+    "from": "    if (this.persisted.refused) {\n      this.persisted.refused = null;",
+    "to": "    if (this.persisted.refused && false) {\n      this.persisted.refused = null;"
+  },
+  {
+    "name": "button never sends",
+    "file": "src/app.js",
+    "from": "        await this.readStop(gen, config.watches[0]);",
+    "to": ""
+  },
+  {
+    "name": "button ignores 30 s",
+    "file": "src/app.js",
+    "from": "    if (last === null || this.monotonic() - last >= REFRESH_MIN * SECOND) {",
+    "to": "    if (true) {"
+  },
+  {
+    "name": "quota pause one hour only",
+    "file": "src/app.js",
+    "from": "      duration = Math.max(nextSydneyMidnight(wall) + QUOTA_RESET_MARGIN - wall, QUOTA_PAUSE_MIN);",
+    "to": "      duration = QUOTA_PAUSE_MIN;"
+  },
+  {
+    "name": "pause not doubled",
+    "file": "src/app.js",
+    "from": "        duration = PAUSE_429_FIRST * 2 ** (pause.level429 - 1);",
+    "to": "        duration = PAUSE_429_FIRST;"
+  },
+  {
+    "name": "pause not capped",
+    "file": "src/app.js",
+    "from": "      duration = Math.min(PAUSE_MAX, Math.max(PAUSE_MIN, duration));",
+    "to": "      duration = Math.max(PAUSE_MIN, duration);"
+  },
+  {
+    "name": "persisted pause not restored",
+    "file": "src/app.js",
+    "from": "        this.pauseUntilMono[service] = until;\n",
+    "to": ""
+  },
+  {
+    "name": "long persisted pause believed",
+    "file": "src/app.js",
+    "from": "      if (pause.until - wall > PAUSE_BELIEVED) continue;\n",
+    "to": ""
+  },
+  {
+    "name": "restart reads at once",
+    "file": "src/app.js",
+    "from": "        wait = Math.max(0, last + this.interval - wall);",
+    "to": "        wait = 0;"
+  },
+  {
+    "name": "unreadable data reads at once",
+    "file": "src/app.js",
+    "from": "        wait = Math.max(0, this.startMono + REFRESH_MIN * SECOND - mono);",
+    "to": "        wait = 0;"
+  },
+  {
+    "name": "future attempt believed",
+    "file": "src/app.js",
+    "from": "    else if (isTime(last) && last > this.now()) {",
+    "to": "    else if (false) {"
+  },
+  {
+    "name": "unreadable data overwritten",
+    "file": "src/app.js",
+    "from": "    if (!this.loaded || this.storeStatus === 'unreadable') return false;",
+    "to": "    if (!this.loaded) return false;"
+  },
+  {
+    "name": "merge takes the file count only",
+    "file": "src/app.js",
+    "from": "      count: Math.min(count(mem.quota) + count(file.quota), 2 * BUDGET_MAX),",
+    "to": "      count: count(file.quota),"
+  },
+  {
+    "name": "quota day after tomorrow believed",
+    "file": "src/app.js",
+    "from": "      q.day <= tomorrow &&\n",
+    "to": ""
+  },
+  {
+    "name": "new Sydney day never starts",
+    "file": "src/app.js",
+    "from": "    if (!q || q.day < day) {",
+    "to": "    if (!q) {"
+  },
+  {
+    "name": "interval not stretched",
+    "file": "src/app.js",
+    "from": "      dep = Math.max(dep, Math.ceil((86400 * watches) / (share * (1 - ALERTS_SHARE))));\n",
+    "to": ""
+  },
+  {
+    "name": "alerts interval not stretched",
+    "file": "src/app.js",
+    "from": "      alerts = Math.max(alerts, Math.ceil((86400 * watches) / (share * ALERTS_SHARE)));\n",
+    "to": ""
+  },
+  {
+    "name": "no gap between requests",
+    "file": "src/app.js",
+    "from": "      const wait = this.lastRequestMono + REQUEST_GAP - this.monotonic();",
+    "to": "      const wait = 0;"
+  },
+  {
+    "name": "Date not checked",
+    "file": "src/app.js",
+    "from": "    if (Math.abs(skew) > CLOCK_SKEW) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "missing Date accepted",
+    "file": "src/app.js",
+    "from": "    if (at === null || at === undefined) return { kind: 'no_date' };",
+    "to": "    if (at === null || at === undefined) return { at: this.now() };"
+  },
+  {
+    "name": "unknown id published",
+    "file": "src/app.js",
+    "from": "    } else if (read.locations.length > 0) {",
+    "to": "    } else if (false) {"
+  },
+  {
+    "name": "unconfirmed empty board published",
+    "file": "src/app.js",
+    "from": "    } else if (read.events.length > 0 || !this.isConfirmed(watch)) {",
+    "to": "    } else if (read.events.length > 0) {"
+  },
+  {
+    "name": "foreign departures published",
+    "file": "src/app.js",
+    "from": "    } else if (read.events.length > 0 || !this.isConfirmed(watch)) {",
+    "to": "    } else if (!this.isConfirmed(watch)) {"
+  },
+  {
+    "name": "missing id asked every round",
+    "file": "src/app.js",
+    "from": "    return !!entry && mono - entry.mono < MISSING_RETRY - ALERTS_SLACK;",
+    "to": "    return false;"
+  },
+  {
+    "name": "cancelled kept",
+    "file": "src/watch.js",
+    "from": "    if (event.cancelled) continue;\n",
+    "to": ""
+  },
+  {
+    "name": "route filter ignored",
+    "file": "src/watch.js",
+    "from": "    if (routes.size > 0 && !routes.has(event.route.toUpperCase())) continue;\n",
+    "to": ""
+  },
+  {
+    "name": "unreadable event dropped",
+    "file": "src/tfnsw.js",
+    "from": "    if (!event) return { ok: false, kind: 'unreadable' };",
+    "to": "    if (!event) continue;"
+  },
+  {
+    "name": "alerts failure not spaced",
+    "file": "src/app.js",
+    "from": "    const level = Math.min((this.alertsDue.get(key)?.level ?? 0) + 1, 10);",
+    "to": "    const level = 1;"
+  },
+  {
+    "name": "first alerts read announces",
+    "file": "src/app.js",
+    "from": "    const baseline = !previous || previous.fingerprint !== fingerprint;",
+    "to": "    const baseline = false;"
+  },
+  {
+    "name": "old alert announced",
+    "file": "src/app.js",
+    "from": "        if (at - alert.start <= FRESH_ALERT) fresh.push(alert);",
+    "to": "        fresh.push(alert);"
+  },
+  {
+    "name": "alert ids saved after events",
+    "file": "src/app.js",
+    "from": "    if (fresh.length > 0) await this.persist();\n",
+    "to": ""
+  },
+  {
+    "name": "storm not bounded",
+    "file": "src/app.js",
+    "from": "    for (const alert of fresh.slice(0, SCENE_EVENTS_PER_READ)) {",
+    "to": "    for (const alert of fresh) {"
+  },
+  {
+    "name": "key in the URL",
+    "file": "src/tfnsw.js",
+    "from": "    name_dm: stop,\n",
+    "to": "    name_dm: stop,\n    key,\n"
+  },
+  {
+    "name": "body not bounded",
+    "file": "src/tfnsw.js",
+    "from": "    if (size > max) {",
+    "to": "    if (false) {"
+  },
+  {
+    "name": "error body not bounded",
+    "file": "src/tfnsw.js",
+    "from": "      const body = (await readBounded(response, ERROR_BODY_BYTES)) ?? '';",
+    "to": "      const body = (await readBounded(response, 1e12)) ?? '';"
+  },
+  {
+    "name": "key with CR accepted",
+    "file": "src/constants.js",
+    "from": "export const KEY_PATTERN = /^[A-Za-z0-9._-]{16,2048}$/;",
+    "to": "export const KEY_PATTERN = /^[^ ]{16,2048}$/s;"
+  },
+  {
+    "name": "stop id not checked",
+    "file": "src/constants.js",
+    "from": "export const STOP_ID = /^\\d{3,10}$/;",
+    "to": "export const STOP_ID = /^.{1,40}$/;"
+  },
+  {
+    "name": "next round not armed after a failure",
+    "file": "src/app.js",
+    "from": "            this.scheduleCycle(this.interval, gen);\n          }",
+    "to": "          }"
+  },
+  {
+    "name": "getConfig failure not retried",
+    "file": "src/app.js",
+    "from": "        delay = Math.min(delay * 2, CONFIG_RETRY_MAX);\n        continue;",
+    "to": "        return;"
+  }
+]
