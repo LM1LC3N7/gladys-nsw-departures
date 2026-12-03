@@ -38,6 +38,8 @@ export function stopDepartures(watch, read, at) {
   let known = !!location;
   for (const event of read.events) {
     if (event.stopIds.includes(watch.id)) known = true;
+    // The stop is named by the answer: the events of another stop are not its own.
+    else if (location && event.stopIds.length > 0) continue;
     if (routes.size > 0 && !routes.has(event.route.toUpperCase())) continue;
     if (event.cancelled) continue;
     const time = event.estimated ?? event.planned;

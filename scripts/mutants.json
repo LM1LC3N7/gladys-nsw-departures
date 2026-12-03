@@ -334,5 +334,53 @@
     "file": "src/app.js",
     "from": "        delay = Math.min(delay * 2, CONFIG_RETRY_MAX);\n        continue;",
     "to": "        return;"
+  },
+  {
+    "name": "quota pause not bounded",
+    "file": "src/app.js",
+    "from": "      duration = Math.min(\n        QUOTA_PAUSE_MAX,\n        Math.max(nextSydneyMidnight(wall) + QUOTA_RESET_MARGIN - wall, QUOTA_PAUSE_MIN),\n      );",
+    "to": "      duration = Math.max(nextSydneyMidnight(wall) + QUOTA_RESET_MARGIN - wall, QUOTA_PAUSE_MIN);"
+  },
+  {
+    "name": "all alerts in one round",
+    "file": "src/app.js",
+    "from": "      if (gen !== this.gen || asked) return;",
+    "to": "      if (gen !== this.gen) return;"
+  },
+  {
+    "name": "alerts due not kept in /data",
+    "file": "src/app.js",
+    "from": "    const saved = this.persisted.alertsDue[key];\n    if (!saved ||",
+    "to": "    const saved = null;\n    if (!saved ||"
+  },
+  {
+    "name": "alerts due of another stop believed",
+    "file": "src/app.js",
+    "from": " || saved.fingerprint !== this.fingerprint(watch)) return null;",
+    "to": ") return null;"
+  },
+  {
+    "name": "one unreadable departure refuses all",
+    "file": "src/tfnsw.js",
+    "from": "  if (events.length === 0 && skipped > 0) return",
+    "to": "  if (skipped > 0) return"
+  },
+  {
+    "name": "unreadable departures all dropped silently",
+    "file": "src/tfnsw.js",
+    "from": "  if (events.length === 0 && skipped > 0) return { ok: false, kind: 'unreadable' };\n",
+    "to": ""
+  },
+  {
+    "name": "events of another stop kept",
+    "file": "src/watch.js",
+    "from": "    else if (location && event.stopIds.length > 0) continue;\n",
+    "to": ""
+  },
+  {
+    "name": "stop id missing not said",
+    "file": "src/config.js",
+    "from": "    if (!isBlank(raw[keys.name]) || !isBlank(raw[keys.routes])) {",
+    "to": "    if (false) {"
   }
 ]

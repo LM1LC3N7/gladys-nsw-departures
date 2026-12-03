@@ -15,12 +15,15 @@
       id asked, and each `stopEvents[].location` is the platform with the stop as `parent.id`. The departures are
       published only when the answer names the id (decision below): if the real answer names it otherwise, nothing
       is ever published (said in the status), to fix here.
+- [ ] One unreadable departure is now left out alone (logged); an answer where none can be read is refused. Check
+      that the real answer never has such items; the events of another stop are dropped when the answer names the
+      stop (`location` ids), check on a real answer that `stopEvents[].location` carries the stop as `parent.id`.
 - [ ] The answer for an unknown stop id (assumed: other `locations`, or none, maybe `systemMessages`; never read).
 - [ ] `departureTimeEstimated` present only with real time (documented for the trip legs); `isCancelled` /
       `realtimeStatus: ["CANCELLED"]` for a cancelled service (assumed from community use, not in the Swagger file).
 - [ ] `add_info` with `itdLPxx_selStop`: the alerts of the stop only (the lines too?); `subtitle` and `content` HTML.
 - [ ] When the daily quota of the hub resets (assumed: midnight in Sydney; "over quota limit" pauses until 00:05
-      Sydney, one hour at least). The X-Error-Detail header of the 403.
+      Sydney, bounded to 1 to 3 hours, then the hub is asked again). The X-Error-Detail header of the 403.
 
 ## Decisions
 

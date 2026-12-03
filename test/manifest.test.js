@@ -79,6 +79,22 @@ test('the store basics; one version in the four places, never pinned', () => {
   assert.match(manifest.description.fr, /^Non officiel\./);
 });
 
+test('the name is the same everywhere it is written; the attribution stays in the description', () => {
+  for (const file of [
+    'README.md',
+    'docs/en.md',
+    'docs/fr.md',
+    'THIRD_PARTY_NOTICES.md',
+    'CHANGELOG.md',
+  ]) {
+    const text = read(file).replace(/\s+/g, ' ');
+    for (const m of text.matchAll(/NSW Departures \(([^)]*)\)/g)) {
+      assert.equal(m[0], manifest.name, `${file}: ${m[0]}`);
+    }
+  }
+  assert.match(manifest.description.en, /Transport for NSW/);
+});
+
 test('Transport for NSW terms: attributed, unofficial, no endorsement, no logo', () => {
   assert.equal(manifest.name, 'NSW Departures (unofficial)');
   assert.doesNotMatch(manifest.name, /official(?!\))|authori[sz]ed|endorsed/i);

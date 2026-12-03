@@ -205,7 +205,7 @@ test('the button retries a refused key once, 30 s apart; a success lifts the ref
   assert.equal(s.api.calls.length, 3);
 });
 
-test('"over quota limit" pauses every request until the next Sydney day', async (t) => {
+test('"over quota limit" pauses every request until the next Sydney day, 3 h at most, then asks again', async (t) => {
   let over = true;
   const api = createApi((call, a) =>
     over ? overLimit(a.clock.now(), 'Quota') : defaultWorld(call, a),
@@ -216,15 +216,28 @@ test('"over quota limit" pauses every request until the next Sydney day', async 
   assert.equal(s.api.calls.length, 1);
   assert.match(
     statusEn(s.fake),
-    /Departures: Transport for NSW says the daily quota of the key is spent; paused until Dec 4, 00:05 Sydney/,
+    /Departures: Transport for NSW says the daily quota of the key is spent; paused until Dec 3, 15:35 Sydney/,
   );
   assert.equal(s.store.data.refused, null, 'never a refusal');
-  over = false;
-  // 12:35 to 00:05 the next day in Sydney.
-  await s.wait(11 * HOUR + 29 * MINUTE);
+  // 12:35 + 3 h: the reset hour is an assumption, never a day on it.
+  await s.wait(3 * HOUR - MINUTE);
   assert.equal(s.api.calls.length, 1);
   await s.wait(2 * MINUTE);
-  assert.ok(s.api.count('dep') >= 2);
+  assert.equal(s.api.count('dep'), 2, 'asked again');
+  // Still over the quota: paused again; later, the day is over and it goes on.
+  assert.match(statusEn(s.fake), /quota of the key is spent; paused until Dec 3, 18:35 Sydney/);
+  over = false;
+  await s.wait(3 * HOUR);
+  assert.ok(s.api.count('dep') >= 3);
+});
+
+test('the quota pause near the Sydney midnight ends at 00:05 (shorter than 3 h)', async (t) => {
+  const api = createApi((call, a) => overLimit(a.clock.now(), 'Quota'));
+  // 23:00 in Sydney (12:00 UTC).
+  const s = await setup({ api, start: Date.parse('2026-12-03T12:00:00Z') });
+  t.after(() => s.app.stop());
+  await s.begin();
+  assert.match(statusEn(s.fake), /paused until Dec 4, 00:05 Sydney/);
 });
 
 test('"over rate limit" and 429 pause both, doubled; a 5xx of the departures only them; kept in /data', async (t) => {

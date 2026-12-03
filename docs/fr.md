@@ -89,7 +89,8 @@ haute (« high » ou « veryHigh »), ou les autres.
 - « Account Over Rate Limit » ou HTTP 429 : la clé est mise en pause (2
   minutes, doublées jusqu'à 6 heures, `Retry-After` respecté). « Account Over
   Quota Limit » : la clé est mise en pause jusqu'à 00 h 05 le lendemain à
-  Sydney (1 heure au moins). Une erreur serveur met en pause le service qui
+  Sydney, mais de 1 à 3 heures seulement (l'heure de la remise à zéro est une hypothèse :
+  le hub est interrogé de nouveau après 3 heures au plus). Une erreur serveur met en pause le service qui
   l'a reçue (1 minute, doublée jusqu'à 6 heures). Les pauses sont gardées dans
   `/data`.
 

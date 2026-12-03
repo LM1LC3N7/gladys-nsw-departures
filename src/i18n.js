@@ -112,6 +112,10 @@ const ERRORS = {
     en: 'is not a stop id of the Trip Planner (digits only, e.g. 200060 for Central Station)',
     fr: "n'est pas un identifiant d'arrêt du Trip Planner (chiffres seulement, ex. 200060 pour Central Station)",
   },
+  stop_missing: {
+    en: 'is empty while the name or the routes of this stop are filled: this stop is ignored',
+    fr: 'est vide alors que le nom ou les lignes de cet arrêt sont remplis : cet arrêt est ignoré',
+  },
   routes_invalid: {
     en: 'holds an invalid route (letters and digits only, comma separated, e.g. T1, 333)',
     fr: 'contient une ligne invalide (lettres et chiffres seulement, séparées par des virgules, ex. T1, 333)',

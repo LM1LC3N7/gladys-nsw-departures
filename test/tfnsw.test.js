@@ -74,10 +74,11 @@ test('departures: planned, estimated, platform, parent stop, product, cancelled'
     ok: true,
     events: [],
     locations: [],
+    skipped: 0,
   });
 });
 
-test('departures: one that cannot be read refuses the whole answer; errors and shapes', () => {
+test('departures: an answer where none can be read is refused, one alone is left out; errors and shapes', () => {
   for (const bad of [
     { departureTimePlanned: '2026-12-03T12:35:00' },
     { departureTimeEstimated: 'soon' },
@@ -87,6 +88,14 @@ test('departures: one that cannot be read refuses the whole answer; errors and s
     const item = { ...event(NOW, 3), ...bad };
     assert.equal(readDepartures(depDoc([item])).kind, 'unreadable', JSON.stringify(bad));
   }
+  // One unreadable departure among readable ones is left out alone.
+  const mixed = readDepartures(
+    depDoc([event(NOW, 3), { ...event(NOW, 5), departureTimePlanned: 'soon' }, event(NOW, 8)]),
+  );
+  assert.equal(mixed.ok, true);
+  assert.equal(mixed.events.length, 2);
+  assert.equal(mixed.skipped, 1);
+  assert.equal(readDepartures(depDoc([event(NOW, 3)])).skipped, 0);
   assert.equal(readDepartures({ error: { message: 'version' } }).kind, 'api_error');
   assert.equal(readDepartures([]).kind, 'format');
   assert.equal(readDepartures({ stopEvents: {} }).kind, 'format');

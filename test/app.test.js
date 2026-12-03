@@ -5,6 +5,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FEATURES } from '../src/constants.js';
+import { createMemoryStore } from '../src/store.js';
+import { readDepartures } from '../src/tfnsw.js';
+import { stopDepartures } from '../src/watch.js';
 import {
   BEGIN,
   F,
@@ -13,6 +16,7 @@ import {
   KEY,
   MINUTE,
   SECOND,
+  START,
   alertEvents,
   alertsDoc,
   createApi,
@@ -153,7 +157,7 @@ test('a wrong clock, no date, an unreadable answer, an error: nothing published,
     if (mode === 'clock') return json(defaultWorld(call, a), { date: now + 10 * MINUTE });
     if (mode === 'nodate') return json(defaultWorld(call, a), { date: null });
     if (mode === 'unreadable' && call.kind === 'dep') {
-      return depDoc([event(now, 3), { ...event(now, 5), departureTimePlanned: 'soon' }]);
+      return depDoc([{ ...event(now, 5), departureTimePlanned: 'soon' }]);
     }
     if (mode === 'format' && call.kind === 'dep') return json('<html>', { date: now });
     return defaultWorld(call, a);
@@ -178,6 +182,84 @@ test('a wrong clock, no date, an unreadable answer, an error: nothing published,
   mode = null;
   await s.wait(MINUTE);
   assert.equal(count(), 2);
+});
+
+test('one unreadable departure is left out alone; the others are published', async (t) => {
+  const api = createApi((call, a) => {
+    const now = a.clock.now();
+    if (call.kind !== 'dep') return defaultWorld(call, a);
+    return depDoc([
+      event(now, 3),
+      { ...event(now, 5, { route: 'T9' }), departureTimePlanned: 'soon' },
+    ]);
+  });
+  const s = await setup({ api });
+  t.after(() => s.app.stop());
+  await s.begin();
+  assert.match(published(s.fake, S(FEATURES.SUMMARY))[0], /T1 → Hornsby 3 min/);
+  assert.doesNotMatch(statusEn(s.fake), /items that cannot be read/);
+  assert.ok(s.lines.some((l) => /1 departure\(s\) left out/.test(l)));
+});
+
+test('the events of another stop are left out when the answer names the stop', () => {
+  const now = Date.parse('2026-12-03T01:35:00Z');
+  const read = readDepartures(
+    depDoc([
+      event(now, 3),
+      event(now, 4, { stop: '999999', route: 'T9' }),
+      { ...event(now, 6, { route: 'T2' }), location: undefined },
+    ]),
+  );
+  const watch = { kind: 'stop', slot: 1, id: '200060', name: null, routes: [] };
+  const { departures } = stopDepartures(watch, read, now);
+  assert.deepEqual(
+    departures.map((d) => d.label),
+    ['T1', 'T2'],
+    'T9 of another stop out; an event without a location kept',
+  );
+});
+
+test('the alerts are read one watch a round at most; all of them within a few rounds', async (t) => {
+  const config = { ...HOME, stop2_stop: '200070', stop3_stop: '2000335', stop4_stop: '10101100' };
+  const s = await setup({ config });
+  t.after(() => s.app.stop());
+  await s.begin();
+  assert.equal(s.api.count('dep'), 4);
+  assert.equal(s.api.count('alerts'), 1, 'one alerts request in the round of the departures');
+  await s.wait(4 * MINUTE);
+  const urls = s.api.calls
+    .filter((c) => c.kind === 'alerts')
+    .map((c) => c.params.get('itdLPxx_selStop'));
+  assert.equal(new Set(urls).size, 4, 'every stop read once');
+  assert.equal(s.api.count('alerts'), 4, 'and none twice within 5 minutes');
+});
+
+test('the time of the next alerts read is kept in /data: a restart does not read them again at once', async (t) => {
+  const store = createMemoryStore();
+  const first = await setup({ store });
+  await first.begin();
+  assert.equal(first.api.count('alerts'), 1);
+  assert.ok(store.data.alertsDue.stop1.dueAt > START);
+  assert.match(store.data.alertsDue.stop1.fingerprint, /^[0-9a-f]{32}$/);
+  assert.doesNotMatch(JSON.stringify(store.data.alertsDue), /200060/, 'no stop id in clear');
+  await first.app.stop();
+  const second = await setup({ store, start: START + 2 * MINUTE });
+  t.after(() => second.app.stop());
+  await second.begin();
+  assert.ok(second.api.count('dep') >= 1);
+  assert.equal(second.api.count('alerts'), 0, 'not due yet');
+  await second.wait(4 * MINUTE);
+  assert.equal(second.api.count('alerts'), 1, 'read when due');
+  // Another stop in the same slot: its alerts are not taken for read.
+  await second.app.stop();
+  const third = await setup({
+    store,
+    config: { ...HOME, stop1_stop: '200070' },
+    start: START + 8 * MINUTE,
+  });
+  t.after(() => third.app.stop());
+  await third.begin();
+  assert.equal(third.api.count('alerts'), 1);
 });
 
 test('an id the Trip Planner does not name: said, asked again after 30 min only', async (t) => {

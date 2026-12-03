@@ -12,7 +12,8 @@ is attributed as the source. The Open Data Hub terms
 `TfNSW-Open-Data-Portal-Terms.pdf`, read on 2026-12-03) are followed: Transport for NSW is attributed as the owner
 of the data; no logo or trademark of Transport for NSW or of another transport agency is used (the cover has
 none); nothing suggests an official status or an endorsement (the integration is named "NSW Departures
-(Transport for NSW data, unofficial)" and says it is not affiliated with Transport for NSW).
+(unofficial)"; the attribution "Transport for NSW" is in its description and docs) and says it is
+not affiliated with Transport for NSW.
 
 No code of Transport for NSW is used: the client is written from the API documentation (API Basics page, Trip
 Planner Swagger file `tripplanner_v1_swag_efa11_20251002.yml`, Trip Planner API technical documentation v3.3).

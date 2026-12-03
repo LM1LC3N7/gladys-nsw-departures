@@ -297,7 +297,8 @@ export function readEvent(item) {
  * A departure monitor answer: `{ ok: true, events, locations }` where
  * `locations` lists `{ ids, name }` of the stops the request matched; or
  * `{ ok: false, kind }`: `api_error` (an `error` element), `format`,
- * `unreadable` (a departure that cannot be read: never published short).
+ * `unreadable` (every departure of a non-empty list is unreadable). One
+ * unreadable departure is left out alone (`skipped` counts them).
  */
 export function readDepartures(json) {
   if (!isObject(json)) return { ok: false, kind: 'format' };
@@ -320,12 +321,16 @@ export function readDepartures(json) {
     });
   }
   const events = [];
+  let skipped = 0;
   for (const item of items) {
     const event = readEvent(item);
-    if (!event) return { ok: false, kind: 'unreadable' };
-    events.push(event);
+    // One departure that cannot be read is left out alone; when none can be
+    // read, the answer itself is not.
+    if (event) events.push(event);
+    else skipped += 1;
   }
-  return { ok: true, events, locations };
+  if (events.length === 0 && skipped > 0) return { ok: false, kind: 'unreadable' };
+  return { ok: true, events, locations, skipped };
 }
 
 // --- Service alerts --------------------------------------------------------------

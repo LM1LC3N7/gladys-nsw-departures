@@ -69,6 +69,11 @@ export const PAUSE_MIN = MINUTE;
 export const PAUSE_MAX = 6 * HOUR;
 /** The hub says the daily quota of the key is spent: at least this pause. */
 export const QUOTA_PAUSE_MIN = HOUR;
+/**
+ * ...and at most this one: the hour of the reset is an assumption, so a
+ * pause never runs a whole day on it; the key is tried again, and paused again.
+ */
+export const QUOTA_PAUSE_MAX = 3 * HOUR;
 /** After the local midnight of Sydney, the new day of the quota starts this late. */
 export const QUOTA_RESET_MARGIN = 5 * MINUTE;
 

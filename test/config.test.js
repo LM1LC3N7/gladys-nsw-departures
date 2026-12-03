@@ -25,6 +25,26 @@ test('defaults; the watches in slot order; ids kept as typed digits', () => {
   assert.deepEqual(c.errors, []);
 });
 
+test('a name or routes without a stop id: said on the stop field, the stop ignored', () => {
+  const c = normalizeConfig({
+    stop1_stop: '200060',
+    stop2_name: 'Home',
+    stop3_routes: 'T1',
+    stop4_name: '  ',
+    api_key: KEY,
+  });
+  assert.deepEqual(
+    c.watches.map((w) => w.slot),
+    [1],
+  );
+  assert.deepEqual(c.errors, [
+    { field: 'stop2_stop', code: 'stop_missing' },
+    { field: 'stop3_stop', code: 'stop_missing' },
+  ]);
+  assert.match(configErrors(c.errors).en, /Field stop2_stop is empty while the name or the routes/);
+  assert.match(configErrors(c.errors).fr, /Le champ stop2_stop est vide/);
+});
+
 test('the key: "apikey " typed before it is taken away; CR, LF, spaces and short keys refused', () => {
   assert.equal(readKey(`apikey ${KEY}`), KEY);
   assert.equal(readKey(`ApiKey  ${KEY}`), KEY);

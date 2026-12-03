@@ -83,8 +83,9 @@ high priority alerts only ("high" or "veryHigh"), or the others.
   after the start).
 - "Account Over Rate Limit" or HTTP 429: the key is paused (2 minutes,
   doubled up to 6 hours, `Retry-After` respected). "Account Over Quota
-  Limit": the key is paused until 00:05 the next day in Sydney (1 hour at
-  least). A server error pauses the service that got it (1 minute, doubled up
+  Limit": the key is paused until 00:05 the next day in Sydney, but 1 to
+  3 hours only (the hour of the reset is an assumption: the hub is asked again
+  after at most 3 hours). A server error pauses the service that got it (1 minute, doubled up
   to 6 hours). The pauses are kept in `/data`.
 
 ## The key

@@ -97,7 +97,13 @@ export function readRoutes(value) {
 function readWatch(raw, slot) {
   const keys = watchKeys(slot);
   const value = raw[keys.id];
-  if (isBlank(value)) return {};
+  if (isBlank(value)) {
+    // A name or routes without a stop: said, not left silent.
+    if (!isBlank(raw[keys.name]) || !isBlank(raw[keys.routes])) {
+      return { errors: [{ field: keys.id, code: 'stop_missing' }] };
+    }
+    return {};
+  }
   const errors = [];
   const id =
     typeof value === 'number' && Number.isInteger(value) ? String(value) : String(value).trim();

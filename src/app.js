@@ -55,6 +55,7 @@ import {
   PAUSE_5XX_FIRST,
   PAUSE_MAX,
   PAUSE_MIN,
+  QUOTA_PAUSE_MAX,
   QUOTA_PAUSE_MIN,
   QUOTA_RESET_MARGIN,
   REFRESH_MIN,
@@ -183,6 +184,8 @@ export class NswApp {
       pause: {},
       confirmed: {},
       watches: {},
+      // When the alerts of each watch are due (wall clock), with its fingerprint.
+      alertsDue: {},
     };
   }
 
@@ -361,7 +364,10 @@ export class NswApp {
       this.lastFingerprints !== null &&
       JSON.stringify([...fingerprints]) !== JSON.stringify([...this.lastFingerprints]);
     this.lastFingerprints = fingerprints;
-    if (changed) this.alertsDue.clear();
+    if (changed) {
+      this.alertsDue.clear();
+      this.persisted.alertsDue = {};
+    }
 
     // When is the first round due? One clock read for the decision.
     const wall = this.now();
@@ -495,6 +501,24 @@ export class NswApp {
         persisted.confirmed[key] = print;
       }
     }
+    for (const [key, due] of Object.entries(object(data.alertsDue))) {
+      if (
+        WATCH_KEY.test(key) &&
+        due &&
+        typeof due.fingerprint === 'string' &&
+        /^[0-9a-f]{32}$/.test(due.fingerprint) &&
+        isTime(due.dueAt) &&
+        Number.isInteger(due.level) &&
+        due.level >= 0 &&
+        due.level <= 10
+      ) {
+        persisted.alertsDue[key] = {
+          fingerprint: due.fingerprint,
+          dueAt: due.dueAt,
+          level: due.level,
+        };
+      }
+    }
     for (const [key, watch] of Object.entries(object(data.watches))) {
       if (!WATCH_KEY.test(key) || !watch || typeof watch.fingerprint !== 'string') {
         continue;
@@ -578,6 +602,11 @@ export class NswApp {
         if (entry && entry.fingerprint === memFingerprints.get(wkey)) entry.fingerprint = next;
       }
       if (mem.confirmed[wkey] === memFingerprints.get(wkey)) file.confirmed[wkey] = next;
+      // What memory knows of the alerts is newer than the file.
+      const due = mem.alertsDue?.[wkey];
+      if (due && due.fingerprint === memFingerprints.get(wkey)) {
+        file.alertsDue[wkey] = { ...due, fingerprint: next };
+      }
       this.lastFingerprints?.set(wkey, next);
     }
   }
@@ -980,6 +1009,11 @@ export class NswApp {
       this.recordFailure(watch, 'dep', read);
       return;
     }
+    if (read.skipped > 0) {
+      this.logger.warn(
+        `Watch ${watchKey(watch)}: ${read.skipped} departure(s) left out (unreadable)`,
+      );
+    }
     this.answered('dep');
     const result = stopDepartures(watch, read, fresh.at);
     if (result.known) {
@@ -1048,10 +1082,13 @@ export class NswApp {
    * watch skipped (pause, refused key) stays due.
    */
   async readAllAlerts(gen, start) {
+    // One alerts request a round at most (the other watches stay due for the
+    // next ones): slow alerts never hold the next departures for long.
+    let asked = false;
     for (const watch of this.config.watches) {
-      if (gen !== this.gen) return;
+      if (gen !== this.gen || asked) return;
       const key = watchKey(watch);
-      const due = this.alertsDue.get(key);
+      const due = this.dueOfAlerts(watch, start);
       if (due && start < due.dueMono - ALERTS_SLACK) continue;
       const guard = this.keyGuard('alerts');
       if (guard) {
@@ -1059,10 +1096,11 @@ export class NswApp {
         continue;
       }
       const url = alertsUrl(watch.id, sydneyFilterDate(this.now()), this.urls.alerts);
+      asked = true;
       const answer = await this.keyedCall('alerts', url, gen);
       if (answer === null || gen !== this.gen) return;
       if (!answer.ok) {
-        if (!['paused', 'budget'].includes(answer.kind)) this.alertsFailed(key, start);
+        if (!['paused', 'budget'].includes(answer.kind)) this.alertsFailed(watch, start);
         this.logger.warn(`Watch ${key}: alerts not read (${answer.kind})`);
         this.recordFailure(watch, 'alerts', answer);
         continue;
@@ -1071,25 +1109,53 @@ export class NswApp {
       const read = fresh.kind ? null : readAlerts(answer.json);
       const kind = fresh.kind ?? (read.ok ? null : read.kind);
       if (kind) {
-        this.alertsFailed(key, start);
+        this.alertsFailed(watch, start);
         this.logger.warn(`Watch ${key}: alerts not published (${kind})`);
         this.recordFailure(watch, 'alerts', { kind, detail: fresh.detail });
         continue;
       }
       this.answered('alerts');
-      this.alertsDue.set(key, { dueMono: start + this.alertsInterval, level: 0 });
+      this.setAlertsDue(watch, start, this.alertsInterval, 0);
       await this.onAlerts(watch, read.alerts, fresh.at, gen);
     }
   }
 
   /** A failed alerts read: the next one an interval later, then doubled, bounded to 1 h. */
-  alertsFailed(key, start) {
-    const level = Math.min((this.alertsDue.get(key)?.level ?? 0) + 1, 10);
+  alertsFailed(watch, start) {
+    const level = Math.min((this.alertsDue.get(watchKey(watch))?.level ?? 0) + 1, 10);
     const delay = Math.max(
       this.alertsInterval,
       Math.min(this.alertsInterval * 2 ** (level - 1), ALERTS_RETRY_MAX),
     );
+    this.setAlertsDue(watch, start, delay, level);
+  }
+
+  /** The next alerts read of a watch: in memory, and in /data (wall clock). */
+  setAlertsDue(watch, start, delay, level) {
+    const key = watchKey(watch);
     this.alertsDue.set(key, { dueMono: start + delay, level });
+    this.persisted.alertsDue[key] = {
+      fingerprint: this.fingerprint(watch),
+      dueAt: this.now() + (start + delay - this.monotonic()),
+      level,
+    };
+  }
+
+  /**
+   * When the alerts of a watch are due: from memory, else from /data (the
+   * same watch only; never later than the longest retry, a wrong clock
+   * having written it).
+   */
+  dueOfAlerts(watch, mono) {
+    const key = watchKey(watch);
+    const known = this.alertsDue.get(key);
+    if (known) return known;
+    const saved = this.persisted.alertsDue[key];
+    if (!saved || saved.fingerprint !== this.fingerprint(watch)) return null;
+    const ahead = Math.min(Math.max(0, saved.dueAt - this.now()), ALERTS_RETRY_MAX);
+    const due = { dueMono: mono + ahead, level: saved.level };
+    this.alertsDue.set(key, due);
+    return due;
   }
 
   async onAlerts(watch, alerts, at, gen) {
@@ -1200,8 +1266,13 @@ export class NswApp {
     const wall = this.now();
     let duration;
     if (result.kind === 'quota') {
-      // The day of the key is taken to end at the next Sydney midnight (an hour at least).
-      duration = Math.max(nextSydneyMidnight(wall) + QUOTA_RESET_MARGIN - wall, QUOTA_PAUSE_MIN);
+      // The day of the key is taken to end at the next Sydney midnight (an
+      // hour at least), but that hour is an assumption: a few hours at most,
+      // then the hub is asked again.
+      duration = Math.min(
+        QUOTA_PAUSE_MAX,
+        Math.max(nextSydneyMidnight(wall) + QUOTA_RESET_MARGIN - wall, QUOTA_PAUSE_MIN),
+      );
     } else {
       if (result.kind === 'rate') {
         pause.level429 = Math.min(pause.level429 + 1, 30);
