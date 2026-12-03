@@ -73,3 +73,7 @@
 - **Not done in 0.1.0**: the trip planner itself (`trip`), the stop finder (ids typed by the user), GTFS-realtime
   feeds, the per-platform choice (`nameKey_dm`), the mode filter (the routes filter covers it).
 - **Mutation** (milestone 1): see `scripts/mutants.json`, run one at a time with `scripts/mutants.mjs`.
+
+## Next patch
+
+- Review r2 minors (`_lots/lot26/reviews/nsw-departures-r2.md`): rewrite or remove mutants #20, #43, #44 of `scripts/mutants.json` (BADMATCH, `from` text to replace given in the report); `dueOfAlerts` caps at 1 h the delay read back from /data even when the stretched interval is longer (harmless).
