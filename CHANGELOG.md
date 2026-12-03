@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Added
 
 - The next departures (trains, metro, light rail, buses, ferries) at up to
@@ -22,3 +24,6 @@ the notes of the version's GitHub Release.
   intervals stretched to fit it; the pauses of the hub's limits (rate, quota,
   429, 5xx); a refused key never sent again until it changes or the button's
   retry succeeds.
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-nsw-departures/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-nsw-departures/releases/tag/v0.1.1

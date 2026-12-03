@@ -1,6 +1,6 @@
 {
   "name": "gladys-nsw-departures",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Unofficial NSW departures integration for Gladys Assistant: next trains, metro, light rail, buses and ferries at your stops in New South Wales and the service alerts there, with Transport for NSW data (Open Data Hub Trip Planner APIs).",
   "type": "module",
